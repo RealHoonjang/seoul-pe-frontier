@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { loadData, type DataSet } from './lib/data';
-import { useRoute, lastSearchHash } from './lib/router';
+import { useRoute, rememberSearch } from './lib/router';
 import { Ctx } from './ctx';
 import { LogoMark, IconBox } from './components/Icons';
 import SearchPage from './components/SearchPage';
@@ -72,7 +72,15 @@ export default function App() {
     <>
       <header className="topbar no-print">
         <div className="topbar-in">
-          <a className="logo" href={lastSearchHash()}>
+          <a
+            className="logo"
+            href="#/"
+            title="처음 화면으로"
+            onClick={() => {
+              rememberSearch('');
+              window.scrollTo(0, 0);
+            }}
+          >
             <LogoMark />
             <span>
               학교 체육 수업 길잡이

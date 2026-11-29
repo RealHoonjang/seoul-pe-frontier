@@ -16,7 +16,7 @@ export default function LevelPicker({ onPick }: Props) {
   const count = (lv: string) => data.plans.filter((x) => x.plan.schoolLevel === lv).length;
   return (
     <section className="picker" aria-label="학교급 고르기">
-      <h2 className="picker-q">어느 학교급의 평가계획을 찾으세요?</h2>
+      <h2 className="picker-q">먼저 학교급을 골라 주세요</h2>
       <div className="picker-grid">
         {LEVELS.map((l) => (
           <button key={l.level} className="level-card" onClick={() => onPick(l.level)}>

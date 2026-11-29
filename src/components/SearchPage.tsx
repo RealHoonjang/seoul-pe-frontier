@@ -73,8 +73,8 @@ export default function SearchPage({ query }: { query: string }) {
     return (
       <>
         <section className="hero center">
-          <h1>체육 수행평가 계획서 찾기</h1>
-          <p>학교급을 고르면 학년 · 영역 · 종목 순서로 좁혀 갈 수 있어요.</p>
+          <h1>체육 수업의 내일을 여는 교사들의 자료실</h1>
+          <p>서울 체육교육 프론티어 교사단 선생님들의 수업·평가 자료를 찾아보세요.</p>
         </section>
         <LevelPicker onPick={(lv) => set(setLevel(q, lv))} />
         <div className="picker-search">{searchForm}</div>

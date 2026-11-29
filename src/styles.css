@@ -116,8 +116,8 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
 .logo { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 800; font-size: 18px; letter-spacing: -0.02em; }
 .logo:hover { text-decoration: none; }
 .logo small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
-.logo-mark { width: 34px; height: 34px; border-radius: 9px; background: var(--brand); display: grid; place-items: center; flex: none; }
-.logo-mark svg { width: 22px; height: 22px; }
+.logo-mark { width: 44px; height: 44px; border-radius: 50%; background: #fff; display: grid; place-items: center; flex: none; overflow: hidden; }
+.logo-mark img { width: 100%; height: 100%; display: block; }
 .topnav { margin-left: auto; display: flex; gap: 4px; align-items: center; }
 .topnav a, .topnav button {
   padding: 7px 12px; border-radius: 8px; color: var(--ink-2); font-weight: 600; font-size: 14px;

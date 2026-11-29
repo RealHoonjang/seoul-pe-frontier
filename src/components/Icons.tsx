@@ -29,9 +29,6 @@ export const IconFile = () => (
 );
 export const LogoMark = () => (
   <span className="logo-mark">
-    <svg viewBox="0 0 32 32" aria-hidden>
-      <circle cx="16" cy="16" r="11" fill="none" stroke="white" strokeWidth="2.4" />
-      <path d="M5 16h22M16 5c-5 6-5 16 0 22M16 5c5 6 5 16 0 22" stroke="white" strokeWidth="2" fill="none" />
-    </svg>
+    <img src="./logo.png" alt="서울 체육교육 프론티어 교사단" width="44" height="44" />
   </span>
 );
