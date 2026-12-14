@@ -18,22 +18,28 @@ SOFT = (214, 226, 250)
 img = Image.new('RGB', (W, H), BRAND)
 d = ImageDraw.Draw(img)
 
-# 오른쪽 아래 큰 공 무늬 (사이트 로고와 같은 모양)
-cx, cy, r = 1010, 470, 250
-d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=(73, 114, 192), width=18)
-d.line([cx - r, cy, cx + r, cy], fill=(73, 114, 192), width=14)
-d.arc([cx - r * 0.55, cy - r, cx + r * 0.55, cy + r], 90, 270, fill=(73, 114, 192), width=14)
-d.arc([cx - r * 0.55, cy - r, cx + r * 0.55, cy + r], 270, 90, fill=(73, 114, 192), width=14)
+# 프론티어 교사단 로고 (흰 바탕 원본)
+LOGO = Image.open(ROOT / 'tools' / 'frontier-logo.png').convert('RGB')
 
-# 로고
-lx, ly = 80, 80
-d.rounded_rectangle([lx, ly, lx + 72, ly + 72], radius=18, fill=WHITE)
-c = (lx + 36, ly + 36)
-d.ellipse([c[0] - 24, c[1] - 24, c[0] + 24, c[1] + 24], outline=BRAND, width=5)
-d.line([c[0] - 24, c[1], c[0] + 24, c[1]], fill=BRAND, width=4)
-d.arc([c[0] - 13, c[1] - 24, c[0] + 13, c[1] + 24], 90, 270, fill=BRAND, width=4)
-d.arc([c[0] - 13, c[1] - 24, c[0] + 13, c[1] + 24], 270, 90, fill=BRAND, width=4)
-d.text((lx + 96, ly + 14), '서울 체육교육 프론티어 교사단', font=ImageFont.truetype(str(REG), 34), fill=SOFT)
+# 오른쪽 아래 큰 워터마크: 로고의 어두운 부분을 흰색 투명도로 바꿔 배경에 은은하게 얹는다
+WM = 560
+wm = LOGO.resize((WM, WM), Image.LANCZOS).convert('L')
+alpha = wm.point(lambda v: int(max(0, 255 - v) * 0.16))
+white = Image.new('RGB', (WM, WM), WHITE)
+img.paste(white, (W - WM + 90, H - WM + 110), alpha)
+d = ImageDraw.Draw(img)
+
+# 왼쪽 위 로고: 흰 원 안에 새 로고
+LS = 132
+lx, ly = 72, 48
+badge = Image.new('RGB', (LS, LS), WHITE)
+badge.paste(LOGO.resize((LS, LS), Image.LANCZOS))
+mask = Image.new('L', (LS * 4, LS * 4), 0)
+ImageDraw.Draw(mask).ellipse([0, 0, LS * 4 - 1, LS * 4 - 1], fill=255)
+mask = mask.resize((LS, LS), Image.LANCZOS)
+img.paste(badge, (lx, ly), mask)
+d = ImageDraw.Draw(img)
+d.text((lx + LS + 24, ly + LS // 2 - 24), '서울 체육교육 프론티어 교사단', font=ImageFont.truetype(str(REG), 34), fill=SOFT)
 
 d.text((80, 215), '학교 체육 수업 길잡이', font=ImageFont.truetype(str(BOLD), 92), fill=WHITE)
 d.text((84, 345), '2022 개정 교육과정 수행평가 계획서', font=ImageFont.truetype(str(REG), 44), fill=SOFT)

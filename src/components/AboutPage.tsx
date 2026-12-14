@@ -11,7 +11,7 @@ export default function AboutPage() {
       <p>
         학교 체육 수업 길잡이는 선생님들이 만든 <b>수행평가 계획서</b>를 2022 개정 체육과 교육과정에 맞춰 찾고,
         연구회 양식 그대로 미리 보고, 내려받아 우리 학교에 맞게 고쳐 쓸 수 있게 만든 곳입니다.
-        지금 {n}건이 있으며 그중 {dummy}건은 화면 점검용 더미 자료입니다.
+        지금 {n}건이 있습니다.{dummy > 0 && ` 그중 ${dummy}건은 화면 점검용 더미 자료입니다.`}
       </p>
 
       <h2>찾기</h2>
@@ -39,9 +39,9 @@ export default function AboutPage() {
       <h2>제출본 넣기 (관리자)</h2>
       <ol>
         <li>제출받은 평가계획서(HWP 또는 HWPX)를 한 폴더에 모으고, 열려 있는 한글 창을 모두 닫습니다.</li>
-        <li><code>python tools/import_plan.py 제출폴더</code> 를 실행하면 내용을 읽어 <code>public/data/plans.json</code>에 추가하고 원본과 PDF를 <code>public/files/</code>에 넣습니다.</li>
-        <li>종목·작성자 등 양식에 없는 정보와 자동으로 읽은 내용을 한 번 확인합니다.</li>
-        <li>더미 자료를 지우려면 <code>python tools/import_plan.py --remove-dummy</code></li>
+        <li><code>python tools/import_plan.py 제출폴더</code> 를 실행하면 내용을 읽어 <code>public/data/plans.json</code>에 추가합니다. 개인 정보 보호를 위해 작성자 이름과 원본 HWP·PDF는 기본적으로 넣지 않습니다.</li>
+        <li>종목·학교 등 양식에 없는 정보와 자동으로 읽은 내용, 설명 그림에 학생 이름·얼굴이 없는지 한 번 확인합니다.</li>
+        <li>더미 자료를 숨기려면 <code>python tools/import_plan.py --hide-dummy</code> (<code>scripts/dummy-plans.json</code>에 보관), 완전히 지우려면 <code>--remove-dummy</code></li>
       </ol>
     </article>
   );

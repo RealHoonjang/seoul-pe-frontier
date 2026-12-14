@@ -31,6 +31,7 @@ PLANS = ROOT / 'public' / 'data' / 'plans.json'
 STDS = ROOT / 'public' / 'data' / 'standards.json'
 FILES = ROOT / 'public' / 'files'
 CONVERT = ROOT / 'tools' / 'hwp_convert.ps1'
+DUMMY_STASH = ROOT / 'scripts' / 'dummy-plans.json'
 
 HP = '{http://www.hancom.co.kr/hwpml/2011/paragraph}'
 HC = '{http://www.hancom.co.kr/hwpml/2011/core}'
@@ -39,11 +40,11 @@ EVAL_TYPES = ['서술', '논술', '구술', '토의·토론', '포트폴리오',
 EVALUATORS = ['교사평가', '자기평가', '동료평가']
 MODES = ['모둠별 수행', '개인별 수행']
 SPORTS = [
-    '농구', '배구', '축구', '풋살', '핸드볼', '플로어볼', '플라잉디스크', '얼티미트', '럭비', '티볼', '소프트볼', '야구', '킨볼',
+    '농구', '배구', '빅발리볼', '축구', '풋살', '핸드볼', '플로어볼', '플라잉디스크', '얼티미트', '럭비', '티볼', '소프트볼', '야구', '킨볼',
     '배드민턴', '탁구', '테니스', '피클볼', '족구', '세팍타크로', '줄넘기', '음악 줄넘기', '육상', '달리기', '멀리뛰기', '높이뛰기',
     '허들', '수영', '태권도', '씨름', '유도', '레슬링', '매트', '뜀틀', '평균대', '체조', '댄스', '라인댄스', '방송댄스', '치어리딩',
     '민속무용', '강강술래', '탈춤', '오리엔티어링', '스포츠클라이밍', '등산', '자전거', '크로스핏', '서킷', '체력', '건강', '피구',
-    '골프', '스키', '빙상', '컬링', '양궁', '사격', '카누',
+    '골프', '스키', '빙상', '컬링', '양궁', '사격', '카누', '스포츠 스태킹', '하이록스',
 ]
 
 
@@ -90,7 +91,7 @@ def text_of(cell):
 
 
 def clean_line(s):
-    return re.sub(r'^[\s․·\-‐–•ㆍ]+', '', s).strip()
+    return re.sub(r'^[\s․·\-‐–•ㆍ◎○]+', '', s).strip()
 
 
 def top_tables(root):
@@ -138,18 +139,19 @@ def first_num(s):
 
 
 def guess_measure(values):
+    """채점 기준 글에서 측정 방식(횟수·시간·거리·점수)과 단위를 짐작한다. 못 알아보면 루브릭."""
     joined = ' '.join(values)
+    if re.search(r'\d\s*분\s*\d', joined):  # '1분 30초' 같은 복합 표기는 숫자 판정을 하지 않는다
+        return 'rubric', None, None
     if re.search(r'\d\s*(초|분)', joined) or re.search(r'\d+\.\d+\s*~', joined):
         unit = '분' if re.search(r'\d\s*분', joined) else '초'
         return 'time', unit, 'lower'
-    if re.search(r'\d\s*(cm|m|미터)', joined):
+    if re.search(r'\d\s*(cm|m|미터)(?![a-zA-Z가-힣])', joined):
         return 'distance', ('cm' if 'cm' in joined else 'm'), 'higher'
     if re.search(r'\d\s*(개|회|번)', joined):
         return 'count', ('개' if '개' in joined else '회'), 'higher'
     if re.search(r'\d\s*점', joined):
         return 'score', '점', 'higher'
-    if sum(1 for v in values if re.search(r'\d', v)) >= len(values) - 1 and values:
-        return 'time', '', 'lower'
     return 'rubric', None, None
 
 
@@ -162,53 +164,187 @@ def boundary(text, better):
     return min(ns) if '~' in text else ns[0]
 
 
-def parse_scoring(tbl, idx):
-    g = table_grid(tbl)
-    male_col = female_col = std_col = lvl_col = None
-    head_rows = set()
-    for (r, c), cell in g.items():
-        t = text_of(cell).replace(' ', '')
-        if t == '남':
-            male_col, head_rows = c, head_rows | {r}
-        elif t == '여':
-            female_col = c
-        elif t == '기준':
-            std_col, head_rows = c, head_rows | {r}
-        elif t in ('성취수준', '성취\n수준') or t.replace('\n', '') == '성취수준':
-            lvl_col, head_rows = c, head_rows | {r}
-    max_head = max(head_rows) if head_rows else 1
-    rows = []
-    elements = []
-    for (r, c), cell in sorted(g.items()):
-        if r <= max_head:
-            continue
-        if c == 0 and cell['rs'] > 1 or (c == 0 and lvl_col not in (None, 0)):
-            elements += [clean_line(l) for l in cell['lines'] if clean_line(l)]
-    body_rows = sorted({r for (r, c) in g if r > max_head})
-    for r in body_rows:
-        lv = text_of(g.get((r, lvl_col if lvl_col is not None else 1))).strip()
-        if not re.fullmatch(r'[A-E]', lv):
-            continue
-        male = text_of(g.get((r, male_col if male_col is not None else std_col)))
-        female = text_of(g.get((r, female_col))) if female_col is not None else None
-        rows.append({'level': lv, 'male': male, 'female': female})
-    split = female_col is not None
-    measure, unit, better = guess_measure([x['male'] for x in rows] + [x['female'] or '' for x in rows])
-    for i, x in enumerate(rows):
-        if measure != 'rubric' and i < len(rows) - 1:
-            x['m'] = boundary(x['male'], better)
-            if split:
-                x['f'] = boundary(x['female'], better)
-        if not split:
-            x.pop('female', None)
-    title = None
+LEVEL_WORDS = r'(?:[A-E]|최상|상|중|하|매우\s*잘함|잘함|보통|노력\s*요[함참]|미흡|우수|양호|최하)'
+LEVEL_RE = re.compile(r'^(' + LEVEL_WORDS + r')\s*(?:\(([^)]*)\))?$')
+POINTS_RE = re.compile(r'^\d+(?:\.\d+)?\s*점?\s*(?:\([^)]*\))?$')
+HEADER_WORDS = ('평가요소', '평가 요소', '채점 기준', '채점기준', '평가기준', '평가 기준', '성취수준', '성취 수준', '배점', '남', '여', '남여',
+                '남·여', '구분', '척도', '점수', '기준', '성취도')
+LEVEL_FIX = {'노력요함': '노력 요함', '노력요참': '노력 요함', '매우잘함': '매우 잘함'}  # 노력요참: 자주 나온 오타
+
+
+def one_line(cell):
+    return ' '.join(l.strip() for l in cell['lines'] if l.strip()) if cell else ''
+
+
+def level_of(text):
+    """'A', '잘함', 'A (30점)' → ('A', '30점'). 성취수준 칸이 아니면 None"""
+    m = LEVEL_RE.match((text or '').strip())
+    if not m:
+        return None
+    lab = re.sub(r'\s+', '', m.group(1))
+    return LEVEL_FIX.get(lab, lab), (m.group(2) or '').strip()
+
+
+def points_text(p):
+    """'25' → '25점', '5(기본점수)' → '5점(기본점수)', '100점' → '100점'"""
+    m = re.match(r'^(\d+(?:\.\d+)?)\s*점?\s*(.*)$', p.strip())
+    return f'{m.group(1)}점{m.group(2)}' if m else p.strip()
+
+
+def with_points(text, pts):
+    return f'{text} (배점 {pts})' if pts else text
+
+
+def monotonic(vals, better):
+    nums = [v for v in vals if v is not None]
+    if len(nums) < 2:
+        return False
+    pairs = list(zip(nums, nums[1:]))
+    return all(a > b for a, b in pairs) if better == 'higher' else all(a < b for a, b in pairs)
+
+
+def scoring_title(g, elements, idx):
+    head = one_line(g.get((0, 0))) if g.get((0, 0)) else ''
+    m = re.search(r'\(([^)]+)\)', head)
+    if m and re.sub(r'\s+', '', head).startswith('평가요소'):
+        return m.group(1).strip()
     for e in elements:
         m = re.search(r'(.+?)에\s*대해\s*평가', e)
         if m:
-            title = clean_line(m.group(1))
-            break
+            return clean_line(m.group(1))
+    return f'채점 기준 {idx}'
+
+
+def parse_scoring(tbl, idx):
+    """채점 기준 표 하나 → ScoringTable 목록 (가로·세로가 뒤바뀐 표는 여러 개가 나올 수 있음)"""
+    g = table_grid(tbl)
+    rows_all = sorted({r for r, _ in g})
+
+    # (1) 성취수준이 열 머리글에 있는 표 (상/중/하가 가로로 나열)
+    r0 = {c: x for (r, c), x in g.items() if r == 0}
+    top_levels = {c: level_of(one_line(x)) for c, x in r0.items() if c > 0}
+    if len([v for v in top_levels.values() if v]) >= 2:
+        out = []
+        for r in rows_all[1:]:
+            label = one_line(g.get((r, 0)))
+            if not label:
+                continue
+            rows = []
+            for c, lv in sorted(top_levels.items()):
+                if lv and g.get((r, c)):
+                    rows.append({'level': lv[0], 'male': with_points(one_line(g[(r, c)]), lv[1])})
+            out.append({'title': label, 'elements': [], 'measure': 'rubric', 'genderSplit': False, 'rows': rows})
+        return out
+
+    # (2) 성취수준 열 찾기: 성취수준 글(A~E, 잘함…)이 가장 많이 든 열
+    counts = {}
+    for (r, c), x in g.items():
+        if r > 0 and level_of(one_line(x)):
+            counts[c] = counts.get(c, 0) + 1
+    level_col = max(counts, key=lambda c: (counts[c], -c)) if counts and max(counts.values()) >= 2 else None
+
+    def is_head_row(r):
+        cells = [one_line(x) for (rr, c), x in g.items() if rr == r and c != 0]
+        return all(not POINTS_RE.match(s) and (len(s) <= 12 or (len(s) <= 25 and any(w in s for w in ('채점', '기준', '배점', '척도', '점수'))))
+                   for s in cells)
+
+    if level_col is not None:
+        body_start = min(r for (r, c), x in g.items() if c == level_col and level_of(one_line(x)))
+    else:
+        body_start = next((r for r in rows_all if r > 0 and not is_head_row(r)), rows_all[-1] + 1)
+    head_rows = [r for r in rows_all if r < body_start]
+    body_rows = [r for r in rows_all if r >= body_start]
+
+    # 평가요소 칸: 첫 열에서 머리글 낱말이 아닌 글 (첫 열이 행마다 이름표인 표는 제외)
+    first_col = sorted((r, x) for (r, c), x in g.items() if c == 0 and r >= 0)
+    elem_cells = [] if level_col == 0 else [(r, x) for r, x in first_col if one_line(x) and re.sub(r'\s+', '', one_line(x)) not in
+                  {re.sub(r'\s+', '', w) for w in HEADER_WORDS} and not re.match(r'^평가\s*요소\s*\d*', one_line(x))]
+    row_labeled = level_col is None and len([1 for r, x in elem_cells if r >= body_start]) >= max(2, len(body_rows))
+    elements = []
+    if not row_labeled:
+        for r, x in elem_cells:
+            elements += [clean_line(l) for l in x['lines'] if clean_line(l)]
+
+    # 열 역할: 점수(배점) 열 / 기준 열
+    def col_cells(c):
+        return [(r, g[(r, c)]) for r in body_rows if (r, c) in g]
+
+    skip = {0} | ({level_col} if level_col is not None else set())
+    cols = sorted({c for (r, c) in g if r in body_rows and c not in skip})
+    points_col, crit_cols = None, []
+    for c in cols:
+        vals = [one_line(x) for _, x in col_cells(c) if one_line(x)]
+        if vals and all(POINTS_RE.match(v) for v in vals) and points_col is None and len(cols) > 1:
+            points_col = c
+        else:
+            crit_cols.append(c)
+
+    def head_label(c):
+        for r in reversed(head_rows):
+            x = g.get((r, c))
+            if x:
+                t = one_line(x)
+                if re.sub(r'\s+', '', t) not in {re.sub(r'\s+', '', w) for w in HEADER_WORDS}:
+                    return t
+                return t if t in ('남', '여') else ''
+        return ''
+
+    labels = {c: head_label(c) for c in crit_cols}
+    split = len(crit_cols) == 2 and labels[crit_cols[0]] == '남' and labels[crit_cols[1]] == '여'
+    if len(crit_cols) > 2 or (len(crit_cols) == 2 and not split):
+        pass  # 여러 기준 열은 한 칸에 이어 쓴다
+    # 행 만들기
+    level_at = {}
+    if level_col is not None:
+        for (r, c), x in g.items():
+            if c == level_col and level_of(one_line(x)):
+                for k in range(r, r + x['rs']):
+                    level_at[k] = level_of(one_line(x))
+    rows = []
+    for r in body_rows:
+        crit = {c: clean_line(one_line(g[(r, c)])) for c in crit_cols if (r, c) in g and clean_line(one_line(g[(r, c)]))}
+        if not crit:
+            continue
+        pts = points_text(one_line(g[(r, points_col)])) if points_col is not None and (r, points_col) in g and one_line(g[(r, points_col)]) else ''
+        if level_col is not None:
+            lv = level_at.get(r)
+            if not lv:
+                continue
+            label, lpts = lv
+            pts = pts or lpts
+        elif row_labeled:
+            label, pts = one_line(g.get((r, 0))), ''
+        else:
+            label, pts = pts or '', ''
+        if split:
+            male, female = crit.get(crit_cols[0], ''), crit.get(crit_cols[1], '')
+            rows.append({'level': label, 'male': with_points(male, pts), 'female': female, '_m': male, '_f': female})
+        elif len(crit_cols) > 1:
+            text = ' / '.join((f'{labels[c]}: ' if labels[c] else '') + crit[c] for c in crit_cols if c in crit)
+            rows.append({'level': label, 'male': with_points(text, pts), '_m': ''})
+        else:
+            text = crit.get(crit_cols[0], '') if crit_cols else ''
+            if POINTS_RE.match(text):  # 기준 칸에 점수만 있는 표 ('30' → '30점')
+                text = points_text(text)
+            rows.append({'level': label, 'male': with_points(text, pts), '_m': text})
+
+    multi = len(crit_cols) > 1 and not split
+    measure, unit, better = ('rubric', None, None) if multi or not rows else guess_measure(
+        [x['_m'] for x in rows] + [x.get('_f', '') for x in rows])
+    if measure != 'rubric':
+        ms = [boundary(x['_m'], better) for x in rows[:-1]]
+        fs = [boundary(x['_f'], better) for x in rows[:-1]] if split else []
+        if not monotonic(ms, better) or (split and not monotonic(fs, better)):
+            measure, unit, better = 'rubric', None, None
+    for i, x in enumerate(rows):
+        if measure != 'rubric' and i < len(rows) - 1:
+            x['m'] = boundary(x['_m'], better)
+            if split:
+                x['f'] = boundary(x['_f'], better)
+        x.pop('_m', None)
+        x.pop('_f', None)
     t = {
-        'title': title or f'채점 기준 {idx}',
+        'title': scoring_title(g, elements, idx),
         'elements': elements,
         'measure': measure,
         'genderSplit': split,
@@ -218,7 +354,24 @@ def parse_scoring(tbl, idx):
         t['unit'] = unit
     if better:
         t['better'] = better
-    return t
+    return [t]
+
+
+def split_items(s):
+    """쉼표·줄바꿈으로 나누되 괄호 안의 쉼표는 그대로 둔다"""
+    out, depth, cur = [], 0, ''
+    for ch in s or '':
+        if ch in '([（':
+            depth += 1
+        elif ch in ')]）':
+            depth = max(0, depth - 1)
+        if ch in ',\n' and depth == 0:
+            out.append(cur)
+            cur = ''
+        else:
+            cur += ch
+    out.append(cur)
+    return [x.strip() for x in out if x.strip()]
 
 
 def parse_hwpx(path, std_codes):
@@ -249,24 +402,45 @@ def parse_hwpx(path, std_codes):
     contents_cell = right_of(g, '평가내용')
     contents = [clean_line(l) for l in (contents_cell['lines'] if contents_cell else []) if clean_line(l)]
 
-    scoring = [parse_scoring(t, i + 1) for i, t in enumerate(x for x in tables if '채점' in all_text(x) and '평가요소' in all_text(x))]
+    def head_of(tb):
+        gg = table_grid(tb)
+        return re.sub(r'\s+', '', ' '.join(text_of(x) for (r, c), x in sorted(gg.items()) if r == 0))
+
+    ach_tables = [x for x in tables if head_of(x).startswith('성취도') or ('성취수준' in head_of(x) and '성취특성' in head_of(x))]
+    exp_tables = [x for x in tables if re.match(r'(평가설명|수업설명|평가도해)', head_of(x))]
+    scoring = []
+    for x in tables:
+        if x is basic or x in ach_tables or x in exp_tables:
+            continue
+        scoring += parse_scoring(x, len(scoring) + 1)
     if not scoring:
         warn.append('채점 기준 표를 찾지 못함')
+    for st in scoring:
+        if not st['rows']:
+            warn.append(f'채점 기준 표 "{st["title"]}" 의 성취수준 행을 읽지 못함')
 
     achievement = []
-    ach = next((t for t in tables if '성취도' in all_text(t)), None)
-    if ach is not None:
-        ag = table_grid(ach)
-        for (r, c), cell in sorted(ag.items()):
-            lv = text_of(cell).strip()
-            if c == 0 and re.fullmatch(r'[A-E]', lv):
-                achievement.append({'level': lv, 'text': ' '.join(l.strip() for l in ag.get((r, 1), {'lines': []})['lines'] if l.strip())})
+    if ach_tables:
+        ag = table_grid(ach_tables[0])
+        hdr = {c: re.sub(r'\s+', '', text_of(x)) for (r, c), x in ag.items() if r == 0}
+        text_col = max([c for c, h in hdr.items() if h in ('성취수준', '성취특성')] or [1])
+        extras = [c for c in sorted(hdr) if 0 < c < text_col]
+        for r in sorted({r for r, _ in ag if r > 0}):
+            label = one_line(ag.get((r, 0)))
+            body = one_line(ag.get((r, text_col)))
+            if not label or not body:
+                continue
+            lv = level_of(label)
+            pre = ' '.join(f'({text_of(ag[(0, c)]).strip()} {one_line(ag[(r, c)])})' for c in extras if (r, c) in ag and one_line(ag[(r, c)]))
+            achievement.append({'level': lv[0] if lv else LEVEL_FIX.get(re.sub(r'\s+', '', label), label), 'text': (pre + ' ' + body).strip()})
     else:
         warn.append('성취수준 표를 찾지 못함')
+    if ach_tables and not achievement:
+        warn.append('성취수준 표를 읽지 못함')
 
     explanation = {}
     image = None
-    exp = next((t for t in tables if '평가설명' in all_text(t).replace(' ', '')), None)
+    exp = exp_tables[0] if exp_tables else None
     if exp is not None:
         eg = table_grid(exp)
         body = [c for (r, cc), c in sorted(eg.items()) if r > 0]
@@ -283,13 +457,24 @@ def parse_hwpx(path, std_codes):
                 break
 
     grade = None
-    for t in paras[:8]:
-        m = re.search(r'([1-6])\s*학년', t)
-        if m:
-            grade = int(m.group(1))
+    for pat in (r'가\.\s*[^❶\d]{0,12}?([1-6])\s*학년', r'대상\S*\s*:?\s*[^❶\d]{0,8}?([1-6])\s*학년'):
+        for t in paras:
+            m = re.search(pat, t)
+            if m:
+                grade = int(m.group(1))
+                break
+        if grade:
             break
-    doc_title = next((t for t in paras[:4] if t and '학년' not in t), '')
-    doc_title = re.sub(r'\(예시\)', '', doc_title).strip()
+    if not grade:
+        for t in paras[:8]:
+            m = re.search(r'([1-6])\s*학년', t)
+            if m:
+                grade = int(m.group(1))
+                break
+    doc_title = next((t for t in paras[:4] if t and '학년' not in t and len(t) <= 40), '')
+    doc_title = re.sub(r'\(예시\)', '', doc_title)
+    doc_title = re.sub(r'[\s_]*\([^)]*\)\s*$', '', doc_title)  # 끝의 (학교 이름) 같은 괄호는 개인 정보라 지운다
+    doc_title = re.sub(r'\s*작성$', '', doc_title).strip()
 
     level = course = None
     if standards:
@@ -321,8 +506,8 @@ def parse_hwpx(path, std_codes):
         'standards': standards,
         'intent': intent,
         'digital': {
-            'devices': [x.strip() for x in re.split(r'[,\n]', devices) if x.strip()],
-            'apps': [x.strip() for x in re.split(r'[,\n]', apps) if x.strip()],
+            'devices': split_items(devices),
+            'apps': split_items(apps),
             'content': dcontent.replace('\n', ' '),
         },
         'methods': {k: v for k, v in {'types': types, 'typeEtc': etc, 'evaluators': evaluators, 'modes': modes}.items() if v is not None},
@@ -361,13 +546,21 @@ def convert(src, outs, timeout=120):
         raise RuntimeError(f'한글 변환 실패: {(err or out).strip()[:300]}')
 
 
-def author_from_name(stem):
+SCHOOL_RE = re.compile(r'([가-힣]{2,8}?(?:초등학교|중학교|고등학교|여중|여고|초|중|고))(?![가-힣])')
+
+
+def author_from_name(stem, with_name=False):
+    """파일 이름에서 (학교, 이름)을 읽는다. 이름은 개인 정보라 with_name 을 켜지 않으면 비워 둔다."""
     m = re.search(r'\(([^)]+)\)', stem)
     part = m.group(1) if m else stem.split('_')[0]
-    bits = part.split()
-    if len(bits) >= 2:
-        return bits[0], bits[-1]
-    return part, ''
+    sm = SCHOOL_RE.search(part)
+    school = sm.group(1) if sm else ''
+    name = ''
+    if with_name:
+        rest = part.replace(school, '').replace('교사', '')
+        bits = [b for b in re.split(r'[\s_,]+', rest) if b]
+        name = bits[-1] if bits else ''
+    return school, name
 
 
 def main():
@@ -376,10 +569,22 @@ def main():
     ap.add_argument('--office', default='')
     ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--no-pdf', action='store_true', help='PDF 만들기 건너뛰기')
+    ap.add_argument('--copy-original', action='store_true',
+                    help='원본 HWP/HWPX/PDF 를 public/files 에 복사 (본문에 이름이 적혀 있으면 노출되므로 기본은 복사하지 않음)')
+    ap.add_argument('--with-name', action='store_true', help='파일 이름에서 읽은 학교·작성자 이름도 저장 (기본은 저장하지 않음)')
+    ap.add_argument('--hide-dummy', action='store_true', help='더미 자료를 plans.json 에서 빼서 scripts/dummy-plans.json 에 보관')
     ap.add_argument('--remove-dummy', action='store_true')
     a = ap.parse_args()
 
     plans = json.loads(PLANS.read_text(encoding='utf-8')) if PLANS.exists() else []
+    if a.hide_dummy:
+        dummies = [p for p in plans if p.get('dummy')]
+        plans = [p for p in plans if not p.get('dummy')]
+        DUMMY_STASH.write_text(json.dumps(dummies, ensure_ascii=False, indent=1), encoding='utf-8')
+        PLANS.write_text(json.dumps(plans, ensure_ascii=False, indent=1), encoding='utf-8')
+        print(f'더미 {len(dummies)}건을 숨겼습니다({DUMMY_STASH.relative_to(ROOT)}에 보관). 남은 자료 {len(plans)}건')
+        if not a.inputs:
+            return
     if a.remove_dummy:
         before = len(plans)
         plans = [p for p in plans if not p.get('dummy')]
@@ -406,7 +611,7 @@ def main():
         pdf_note = None
         try:
             hwpx = f
-            want_pdf = not a.no_pdf and not a.dry_run
+            want_pdf = a.copy_original and not a.no_pdf and not a.dry_run
             if f.suffix.lower() == '.hwp':
                 hwpx = tmp / f'{pid}.hwpx'
                 try:
@@ -429,7 +634,9 @@ def main():
             review.append((f.name, [str(e)]))
             continue
 
-        school, name = author_from_name(f.stem)
+        school, name = author_from_name(f.stem, a.with_name)
+        if not a.with_name:
+            school = ''  # 학교 이름도 개인 식별 정보가 될 수 있어 기본은 저장하지 않음
         plan = {
             'id': pid,
             **plan,
@@ -438,13 +645,14 @@ def main():
             'updated': dt.date.today().isoformat(),
         }
         if not a.dry_run:
-            orig = FILES / f'{pid}{f.suffix.lower()}'
-            shutil.copyfile(f, orig)
-            plan['files'][f.suffix.lower().lstrip('.')] = f'files/{orig.name}'
-            if pdf_tmp.exists() and pdf_tmp.stat().st_size > 0:
-                pdf = FILES / f'{pid}.pdf'
-                shutil.copyfile(pdf_tmp, pdf)
-                plan['files']['pdf'] = f'files/{pdf.name}'
+            if a.copy_original:
+                orig = FILES / f'{pid}{f.suffix.lower()}'
+                shutil.copyfile(f, orig)
+                plan['files'][f.suffix.lower().lstrip('.')] = f'files/{orig.name}'
+                if pdf_tmp.exists() and pdf_tmp.stat().st_size > 0:
+                    pdf = FILES / f'{pid}.pdf'
+                    shutil.copyfile(pdf_tmp, pdf)
+                    plan['files']['pdf'] = f'files/{pdf.name}'
             if image:
                 ext, data = image
                 img = FILES / f'{pid}-explain{ext}'
@@ -473,3 +681,4 @@ def main():
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
     main()
+

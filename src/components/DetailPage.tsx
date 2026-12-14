@@ -6,6 +6,7 @@ import { downloadFile, downloadHwpx, extOf, printPlan, baseName } from '../lib/d
 import { tokens, paramsToQuery } from '../lib/search';
 import type { Indexed } from '../lib/data';
 import PlanView from './PlanView';
+import ActivityStory from './ActivityStory';
 import GenderChart, { chartable } from './GenderChart';
 import { IconDownload, IconPrint, IconSheet, IconEdit, IconBox, IconFile } from './Icons';
 
@@ -80,7 +81,7 @@ export default function DetailPage({ id }: { id: string }) {
         </div>
         <h1>{p.title}</h1>
         <div className="byline">
-          {p.author.office} · {p.author.school} · {p.author.name} · {p.updated}
+          {[p.author.office, p.author.school, p.author.name, p.updated].filter(Boolean).join(' · ')}
         </div>
       </header>
 
@@ -118,6 +119,8 @@ export default function DetailPage({ id }: { id: string }) {
         </button>
         <p className="terms-note">{USAGE_TERMS}</p>
       </div>
+
+      <ActivityStory plan={p} />
 
       <div className="detail">
         <div className="print-area">

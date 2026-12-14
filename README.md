@@ -57,15 +57,15 @@ scripts/test-hwpx.ts         HWPX 생성 점검 (npm run test:hwpx -- 출력폴�
 
 ## 제출본 넣기
 
-1. 제출 파일 이름을 `평가계획(학교 이름).hwp` 형태로 맞추면 작성자가 자동으로 들어갑니다.
+1. **교사 이름과 학교 이름은 저장하지 않습니다**(교육지원청만 표시. `--with-name`을 주면 파일 이름에서 읽어 저장), 원본 HWP·PDF도 본문에 이름이 있을 수 있어 기본으로는 사이트에 올리지 않습니다(`--copy-original`을 주면 복사).
 2. 한글 창을 모두 닫은 뒤 실행합니다(한글이 설치된 Windows PC 필요, HWPX 파일은 한글 없이도 읽음).
 
 ```bash
 python tools/import_plan.py 제출폴더 --office 강서양천
 ```
 
-3. 마지막에 나오는 **확인 필요** 목록(종목을 못 찾음 등)을 보고 `public/data/plans.json`을 고칩니다.
-4. 더미 자료 지우기: `python tools/import_plan.py --remove-dummy`
+3. 마지막에 나오는 **확인 필요** 목록(종목을 못 찾음 등)을 보고 `public/data/plans.json`을 고칩니다. 설명 그림(`public/files/*-explain.*`)에 학생 이름·얼굴이 보이지 않는지도 확인하세요.
+4. 더미 자료 숨기기: `python tools/import_plan.py --hide-dummy` (`scripts/dummy-plans.json`에 보관, 다시 쓰려면 `plans.json`에 합치면 됩니다). 완전히 지우기: `--remove-dummy`
 5. 바뀐 파일을 커밋하고 `git push` 하면 사이트에 자동으로 반영됩니다.
 
 > 같은 파일을 다시 넣으면 같은 항목을 덮어씁니다(파일 이름으로 구분).

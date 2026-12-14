@@ -508,3 +508,74 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
   .form th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .no-print { display: none !important; }
 }
+
+/* ---- 활동 한눈에 보기(시안) ---- */
+.story { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px 12px; margin: 0 0 18px; }
+.story-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.story-head h2 { font-size: 16px; margin: 0; display: flex; align-items: center; gap: 8px; }
+.story-tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--brand-weak); color: var(--brand); border: 1px solid var(--brand-line); }
+.story-ctl { display: flex; gap: 6px; }
+.story-body { display: grid; grid-template-columns: minmax(240px, 340px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.stage-wrap { border-radius: 12px; overflow: hidden; border: 1px solid var(--line-strong); background: #d8a565; line-height: 0; }
+.stage { width: 100%; height: auto; display: block; }
+.stage .hero, .stage .ball { transform-box: view-box; }
+.stage .hero-body.moving .leg.l { animation: leg-l .38s ease-in-out infinite; transform-origin: -5px -14px; }
+.stage .hero-body.moving .leg.r { animation: leg-r .38s ease-in-out infinite; transform-origin: 5px -14px; }
+.stage .hero-body.jump { animation: hop .64s ease-out; }
+.stage .ball-in.dribble { animation: dribble .38s ease-in infinite; }
+.stage .burst { animation: pop .42s ease-out; transform-origin: center; }
+.stage .overlay { animation: fade .35s ease-out; }
+.stage .pad-glow { filter: drop-shadow(0 0 4px #2fd07c); }
+@keyframes leg-l { 0%, 100% { transform: rotate(14deg); } 50% { transform: rotate(-14deg); } }
+@keyframes leg-r { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(14deg); } }
+@keyframes hop { 0% { transform: translateY(0); } 50% { transform: translateY(-8px); } 100% { transform: translateY(0); } }
+@keyframes dribble { 0%, 100% { transform: translateY(-4px); } 55% { transform: translateY(14px); } }
+@keyframes pop { 0% { opacity: 0; transform: scale(.4); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.stage .other { transform-box: view-box; }
+.stage .bubble, .stage .screen-card { animation: fade .3s ease-out; }
+.stage .hero-body.pose-roll .body { animation: rollb .9s linear; transform-origin: 0 -20px; }
+.stage .hero-body.pose-spin .body { animation: spinb .9s ease-in-out; transform-origin: 0 0; }
+.stage .hero-body.pose-balance .body { animation: balb .9s ease-in-out forwards; transform-origin: 0 -12px; }
+.stage .hero-body.pose-squat .body, .stage .hero-body.pose-lift .body { animation: squb .9s ease-in-out infinite; transform-origin: 0 0; }
+.stage .hero-body.pose-lift .tool-in { animation: liftb .9s ease-in-out infinite; }
+.stage .hero-body.pose-sit .body { transform: scaleY(.62); transform-origin: 0 0; }
+.stage .hero-body.pose-lie .body { transform: rotate(-90deg); transform-origin: 0 -12px; }
+.stage .hero-body.pose-swing .tool-in { animation: swingb .34s ease-in forwards; transform-origin: 0 0; }
+.stage .hero-body.pose-hit .tool-in { animation: hitb .3s ease-in; transform-origin: 0 0; }
+.stage .hero-body.pose-throw .arm-r { animation: armb .5s ease-out; transform-origin: 12px -38px; }
+.stage .hero-body.pose-kick .leg.r { animation: kickb .5s ease-out; transform-origin: 5px -14px; }
+.stage .hero-body.pose-wave .arm-r { animation: wavb .5s ease-in-out infinite alternate; transform-origin: 12px -38px; }
+.stage .hero-body.pose-hop { animation: hopfast .3s ease-out infinite; }
+.stage .rope-ring { animation: ropeflip .3s linear infinite; transform-origin: 0 -26px; }
+@keyframes rollb { to { transform: rotate(360deg); } }
+@keyframes spinb { 0%, 50%, 100% { transform: scaleX(1); } 25%, 75% { transform: scaleX(-1); } }
+@keyframes balb { to { transform: rotate(-78deg); } }
+@keyframes squb { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.78); } }
+@keyframes liftb { 0%, 100% { transform: translateY(10px); } 50% { transform: translateY(-14px); } }
+@keyframes swingb { from { transform: rotate(-80deg); } to { transform: rotate(70deg); } }
+@keyframes hitb { from { transform: rotate(-60deg); } to { transform: rotate(60deg); } }
+@keyframes armb { 0% { transform: rotate(160deg); } 60% { transform: rotate(-30deg); } 100% { transform: rotate(0deg); } }
+@keyframes kickb { 0% { transform: rotate(40deg); } 50% { transform: rotate(-70deg); } 100% { transform: rotate(0deg); } }
+@keyframes wavb { from { transform: rotate(-20deg); } to { transform: rotate(-150deg); } }
+@keyframes hopfast { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+@keyframes ropeflip { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.15); } }
+.story-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.story-steps button { all: unset; box-sizing: border-box; width: 100%; display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; color: var(--muted); }
+.story-steps button:hover { background: var(--brand-weak); }
+.story-steps button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.story-steps .ic { font-size: 20px; line-height: 1.2; filter: grayscale(.7); opacity: .7; }
+.story-steps .tx { display: grid; gap: 2px; font-size: 13px; line-height: 1.5; }
+.story-steps .tx b { font-size: 14px; color: var(--ink); }
+.story-steps li.past button { color: var(--muted); }
+.story-steps li.on button { background: var(--brand-weak); border-color: var(--brand-line); color: var(--ink); }
+.story-steps li.on .ic { filter: none; opacity: 1; }
+.story-caution { margin: 0 0 14px; padding: 9px 12px; border-radius: 10px; font-size: 12.5px; line-height: 1.55; background: rgba(255, 190, 70, .12); border: 1px solid rgba(255, 190, 70, .45); color: var(--ink-2); }
+.story-caution strong { margin-right: 4px; }
+.story-note { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+@media (max-width: 720px) { .story-body { grid-template-columns: 1fr; } .stage-wrap { max-width: 360px; margin: 0 auto; } }
+@media (prefers-reduced-motion: reduce) { .stage * { animation: none !important; transition: none !important; } }
+
+.stage .rec-dot { animation: blink 1s steps(2, start) infinite; }
+@keyframes blink { to { opacity: .15; } }
+

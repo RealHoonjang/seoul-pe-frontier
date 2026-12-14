@@ -47,7 +47,7 @@ export default function StandardPage({ code }: { code: string }) {
               <a key={x.plan.id} href={`#/plan/${encodeURIComponent(x.plan.id)}`} className="panel" style={{ padding: 14 }}>
                 <span style={{ fontWeight: 700 }}>{x.plan.title}</span>
                 <span className="why">
-                  {x.gradeKey} · {x.plan.sport} · {x.plan.methods.types.join(', ')} · {x.plan.author.school}
+                  {[x.gradeKey, x.plan.sport, x.plan.methods.types.join(', '), x.plan.author.school].filter(Boolean).join(' · ')}
                   {x.plan.dummy ? ' · 더미' : ''}
                 </span>
               </a>

@@ -41,7 +41,7 @@ export default function CartDrawer({ onClose }: { onClose: () => void }) {
               <div className="drawer-item" key={x.plan.id}>
                 <div>
                   <a href={`#/plan/${encodeURIComponent(x.plan.id)}`} onClick={onClose}>{x.plan.title}</a>
-                  <small>{x.gradeKey} · {x.plan.sport} · {x.plan.author.school}</small>
+                  <small>{[x.gradeKey, x.plan.sport, x.plan.author.school].filter(Boolean).join(' · ')}</small>
                 </div>
                 <button className="btn ghost" onClick={() => toggleCart(x.plan.id)} aria-label={`${x.plan.title} 빼기`}>빼기</button>
               </div>
